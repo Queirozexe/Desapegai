@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   CoordenadasLocalizacao? _coordenadasUsuario;
 
+  final FocusNode _buscaFocusNode = FocusNode();
   final LocalizacaoService _localizacaoService = LocalizacaoService();
   final SessaoControl _sessaoControl = SessaoControl();
   final UsuarioControl _usuarioControl = UsuarioControl();
@@ -49,13 +50,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     _usuarioFuture = _usuarioControl.buscarUsuarioAtual();
     _publicacoesStream = _publicacaoControl.acompanharPublicacoes();
-    _quantidadeNaoLidasStream = _notificacaoControl.acompanharQuantidadeNaoLidas();
+    _quantidadeNaoLidasStream =
+        _notificacaoControl.acompanharQuantidadeNaoLidas();
   }
 
   void _aviso(String mensagem) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mensagem)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(mensagem)));
+  }
+
+  void _bloquearFocoDaBusca() {
+    _buscaFocusNode.unfocus();
+    _buscaFocusNode.canRequestFocus = false;
   }
 
   Future<void> _sair() async {
@@ -92,8 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final coordenadas =
-      await _localizacaoService.obterCoordenadasAtuais();
+      final coordenadas = await _localizacaoService.obterCoordenadasAtuais();
 
       if (!mounted) return;
 
@@ -126,13 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const SizedBox.shrink();
     }
 
-    const distancias = <double?>[
-      5,
-      10,
-      25,
-      50,
-      null,
-    ];
+    const distancias = <double?>[5, 10, 25, 50, null];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -142,64 +142,60 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: const Color(0xFFD9CBB9),
-          ),
+          border: Border.all(color: const Color(0xFFD9CBB9)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Distância máxima',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: distancias.map((distancia) {
-                final selecionada =
-                    _distanciaMaximaKm == distancia;
+              children:
+                  distancias.map((distancia) {
+                    final selecionada = _distanciaMaximaKm == distancia;
 
-                final texto = distancia == null
-                    ? 'Qualquer'
-                    : '${distancia.toInt()} km';
+                    final texto =
+                        distancia == null
+                            ? 'Qualquer'
+                            : '${distancia.toInt()} km';
 
-                return ChoiceChip(
-                  label: Text(
-                    texto,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: selecionada
-                          ? Colors.white
-                          : Colors.black,
-                    ),
-                  ),
-                  selected: selecionada,
-                  showCheckmark: false,
-                  backgroundColor: Colors.white,
-                  selectedColor: AppColors.green,
-                  side: BorderSide(
-                    color: selecionada
-                        ? AppColors.green
-                        : const Color(0xFFD9CBB9),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  onSelected: _buscandoLocalizacao
-                      ? null
-                      : (selecionado) {
-                    if (selecionado) {
-                      _selecionarDistancia(distancia);
-                    }
-                  },
-                );
-              }).toList(),
+                    return ChoiceChip(
+                      label: Text(
+                        texto,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: selecionada ? Colors.white : Colors.black,
+                        ),
+                      ),
+                      selected: selecionada,
+                      showCheckmark: false,
+                      backgroundColor: Colors.white,
+                      selectedColor: AppColors.green,
+                      side: BorderSide(
+                        color:
+                            selecionada
+                                ? AppColors.green
+                                : const Color(0xFFD9CBB9),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      onSelected:
+                          _buscandoLocalizacao
+                              ? null
+                              : (selecionado) {
+                                if (selecionado) {
+                                  _selecionarDistancia(distancia);
+                                }
+                              },
+                    );
+                  }).toList(),
             ),
             if (_buscandoLocalizacao) ...[
               const SizedBox(height: 12),
@@ -208,17 +204,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   SizedBox(width: 10),
                   Text(
                     'Obtendo sua localização...',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ],
               ),
@@ -284,12 +275,13 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
+          _bloquearFocoDaBusca();
+
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => DetalhesPublicacaoScreen(
-                publicacao: publicacao,
-              ),
+              builder:
+                  (context) => DetalhesPublicacaoScreen(publicacao: publicacao),
             ),
           );
         },
@@ -325,10 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                        ),
+                        const Icon(Icons.location_on_outlined, size: 14),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -351,13 +340,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _construirListaPublicacoes(
-      AsyncSnapshot<List<Publicacao>> snapshot, {
-        required bool tecladoAberto,
-      }) {
+    AsyncSnapshot<List<Publicacao>> snapshot, {
+    required bool tecladoAberto,
+  }) {
     if (snapshot.connectionState == ConnectionState.waiting) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (snapshot.hasError) {
@@ -366,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: EdgeInsets.all(16),
           child: Text(
             'Não foi possível carregar as publicações. '
-                'Verifique sua conexão e tente novamente.',
+            'Verifique sua conexão e tente novamente.',
             textAlign: TextAlign.center,
           ),
         ),
@@ -385,52 +372,52 @@ class _HomeScreenState extends State<HomeScreen> {
       'Outros',
     ];
 
-    final categoriasDisponiveis = ordemCategorias
-        .where(
-          (categoria) => publicacoes.any(
-            (publicacao) => publicacao.categoria == categoria,
-      ),
-    )
-        .toList();
+    final categoriasDisponiveis =
+        ordemCategorias
+            .where(
+              (categoria) => publicacoes.any(
+                (publicacao) => publicacao.categoria == categoria,
+              ),
+            )
+            .toList();
 
     final categorias = ['Todos', ...categoriasDisponiveis];
 
     final termo = _normalizarTexto(_busca);
 
-    final publicacoesFiltradas = publicacoes.where((publicacao) {
-      final correspondeCategoria =
-          _categoria == 'Todos' ||
+    final publicacoesFiltradas =
+        publicacoes.where((publicacao) {
+          final correspondeCategoria =
+              _categoria == 'Todos' ||
               _normalizarTexto(publicacao.categoria) ==
                   _normalizarTexto(_categoria);
 
-      final correspondeBusca =
-          termo.isEmpty ||
+          final correspondeBusca =
+              termo.isEmpty ||
               _normalizarTexto(publicacao.titulo).contains(termo) ||
               _normalizarTexto(publicacao.descricao).contains(termo) ||
               _normalizarTexto(publicacao.categoria).contains(termo) ||
               _normalizarTexto(publicacao.cidade).contains(termo);
 
-      final coordenadasPublicacao = publicacao.coordenadas;
-      final coordenadasUsuario = _coordenadasUsuario;
+          final coordenadasPublicacao = publicacao.coordenadas;
+          final coordenadasUsuario = _coordenadasUsuario;
 
-      final correspondeDistancia =
-          _distanciaMaximaKm == null ||
-              (
-                  coordenadasPublicacao != null &&
-                      coordenadasUsuario != null &&
-                      Geolocator.distanceBetween(
+          final correspondeDistancia =
+              _distanciaMaximaKm == null ||
+              (coordenadasPublicacao != null &&
+                  coordenadasUsuario != null &&
+                  Geolocator.distanceBetween(
                         coordenadasUsuario.latitude,
                         coordenadasUsuario.longitude,
                         coordenadasPublicacao.latitude,
                         coordenadasPublicacao.longitude,
                       ) <=
-                          _distanciaMaximaKm! * 1000
-              );
+                      _distanciaMaximaKm! * 1000);
 
-      return correspondeCategoria &&
-          correspondeBusca &&
-          correspondeDistancia;
-    }).toList();
+          return correspondeCategoria &&
+              correspondeBusca &&
+              correspondeDistancia;
+        }).toList();
 
     return Column(
       children: [
@@ -441,8 +428,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
               itemCount: categorias.length,
-              separatorBuilder: (context, index) =>
-              const SizedBox(width: 8),
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final categoria = categorias[index];
                 final selecionada = _categoria == categoria;
@@ -476,35 +462,31 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(16),
             child: Text(
               '${publicacoesFiltradas.length} itens disponíveis',
-              style: const TextStyle(
-                color: AppColors.muted,
-              ),
+              style: const TextStyle(color: AppColors.muted),
             ),
           ),
         ],
+
         Expanded(
-          child: publicacoesFiltradas.isEmpty
-              ? Center(
-            child: Text(
-              publicacoes.isEmpty
-                  ? 'Ainda não há publicações disponíveis.'
-                  : 'Nenhum item corresponde aos filtros selecionados.',
-              textAlign: TextAlign.center,
-            ),
-          )
-              : ListView.separated(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-            ),
-            itemCount: publicacoesFiltradas.length,
-            separatorBuilder: (context, index) =>
-            const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              return _construirCard(
-                publicacoesFiltradas[index],
-              );
-            },
-          ),
+          child:
+              publicacoesFiltradas.isEmpty
+                  ? Center(
+                    child: Text(
+                      publicacoes.isEmpty
+                          ? 'Ainda não há publicações disponíveis.'
+                          : 'Nenhum item corresponde aos filtros selecionados.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                  : ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: publicacoesFiltradas.length,
+                    separatorBuilder:
+                        (context, index) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      return _construirCard(publicacoesFiltradas[index]);
+                    },
+                  ),
         ),
       ],
     );
@@ -522,159 +504,158 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!tecladoAberto)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    16,
-                    12,
-                    16,
-                    8,
-                  ),
-                  child: Row(
-                    children: [
-                      const Text(
-                        'Desapegaí',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.green,
+                Visibility(
+                  visible: !tecladoAberto,
+                  maintainState: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'Desapegaí',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.green,
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      StreamBuilder<int>(
-                        stream: _quantidadeNaoLidasStream,
-                        builder: (context, snapshot) {
-                          final quantidade = snapshot.data ?? 0;
+                        const Spacer(),
+                        StreamBuilder<int>(
+                          stream: _quantidadeNaoLidasStream,
+                          builder: (context, snapshot) {
+                            final quantidade = snapshot.data ?? 0;
 
-                          return IconButton(
-                            tooltip: 'Notificações',
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                  const NotificacoesScreen(),
-                                ),
-                              );
-                            },
-                            icon: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                const Icon(
-                                  Icons.notifications_outlined,
-                                ),
-                                if (quantidade > 0)
-                                  Positioned(
-                                    top: -6,
-                                    right: -8,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.red,
-                                        borderRadius:
-                                        BorderRadius.circular(12),
-                                      ),
-                                      constraints: const BoxConstraints(
-                                        minWidth: 17,
-                                        minHeight: 17,
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        quantidade > 99
-                                            ? '99+'
-                                            : '$quantidade',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
+                            return IconButton(
+                              tooltip: 'Notificações',
+                              onPressed: () {
+                                _bloquearFocoDaBusca();
+
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder:
+                                        (context) => const NotificacoesScreen(),
+                                  ),
+                                );
+                              },
+                              icon: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  const Icon(Icons.notifications_outlined),
+                                  if (quantidade > 0)
+                                    Positioned(
+                                      top: -6,
+                                      right: -8,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 17,
+                                          minHeight: 17,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          quantidade > 99
+                                              ? '99+'
+                                              : '$quantidade',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.logout_outlined),
-                        tooltip: 'Sair',
-                        onPressed: _sair,
-                      ),
-                    ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.logout_outlined),
+                          tooltip: 'Sair',
+                          onPressed: _sair,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                if (!tecladoAberto)
-                FutureBuilder<Usuario?>(
-                  future: _usuarioFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState ==
-                        ConnectionState.waiting) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: LinearProgressIndicator(),
-                      );
-                    }
+                Visibility(
+                  visible: !tecladoAberto,
+                  maintainState: true,
+                  child: FutureBuilder<Usuario?>(
+                    future: _usuarioFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: LinearProgressIndicator(),
+                        );
+                      }
 
-                    if (snapshot.hasError) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          'Não foi possível carregar os dados do perfil.',
-                        ),
-                      );
-                    }
+                      if (snapshot.hasError) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(
+                            'Não foi possível carregar os dados do perfil.',
+                          ),
+                        );
+                      }
 
-                    final usuario = snapshot.data;
+                      final usuario = snapshot.data;
 
-                    final nome = usuario?.nome.trim();
-                    final cidade = usuario?.cidade.trim();
+                      final nome = usuario?.nome.trim();
+                      final cidade = usuario?.cidade.trim();
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            nome != null && nome.isNotEmpty
-                                ? 'Olá, $nome!'
-                                : 'Olá!',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              nome != null && nome.isNotEmpty
+                                  ? 'Olá, $nome!'
+                                  : 'Olá!',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                color: AppColors.green,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  cidade != null && cidade.isNotEmpty
-                                      ? 'Cidade: $cidade'
-                                      : 'Perfil não encontrado ou sem cidade.',
-                                  style: const TextStyle(fontSize: 12),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  color: AppColors.green,
+                                  size: 18,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    cidade != null && cidade.isNotEmpty
+                                        ? 'Cidade: $cidade'
+                                        : 'Perfil não encontrado ou sem cidade.',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
@@ -684,6 +665,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     tecladoAberto ? 8 : 16,
                   ),
                   child: TextField(
+                    focusNode: _buscaFocusNode,
+                    onTap: () {
+                      _buscaFocusNode.canRequestFocus = true;
+                      _buscaFocusNode.requestFocus();
+                    },
                     onChanged: (valor) {
                       setState(() {
                         _busca = valor;
@@ -693,9 +679,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       hintText: 'Buscar: jaqueta, livros, cadeira...',
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: IconButton(
-                        tooltip: _painelDistanciaAberto
-                            ? 'Fechar filtros'
-                            : 'Abrir filtros',
+                        tooltip:
+                            _painelDistanciaAberto
+                                ? 'Fechar filtros'
+                                : 'Abrir filtros',
                         icon: const Icon(Icons.tune),
                         onPressed: () {
                           setState(() {
@@ -730,13 +717,15 @@ class _HomeScreenState extends State<HomeScreen> {
             return;
           }
 
+          _bloquearFocoDaBusca();
+
           if (index == 1) {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(
                 builder: (context) => const MinhasPublicacoesScreen(),
               ),
-                  (route) => route.isFirst,
+              (route) => route.isFirst,
             );
             return;
           }
@@ -745,10 +734,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(
-                builder: (context) =>
-                const CadastroPublicacaoScreen(),
+                builder: (context) => const CadastroPublicacaoScreen(),
               ),
-                  (route) => route.isFirst,
+              (route) => route.isFirst,
             );
             return;
           }
@@ -756,10 +744,8 @@ class _HomeScreenState extends State<HomeScreen> {
           if (index == 3) {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(
-                builder: (context) => const ConversasScreen(),
-              ),
-                  (route) => route.isFirst,
+              MaterialPageRoute(builder: (context) => const ConversasScreen()),
+              (route) => route.isFirst,
             );
             return;
           }
@@ -767,17 +753,13 @@ class _HomeScreenState extends State<HomeScreen> {
           if (index == 4) {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(
-                builder: (context) => const ProfileScreen(),
-              ),
-                  (route) => route.isFirst,
+              MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              (route) => route.isFirst,
             );
             return;
           }
 
-          _aviso(
-            'Esta funcionalidade será implementada em uma próxima etapa.',
-          );
+          _aviso('Esta funcionalidade será implementada em uma próxima etapa.');
         },
         destinations: const [
           NavigationDestination(
@@ -804,5 +786,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _buscaFocusNode.dispose();
+    super.dispose();
   }
 }
